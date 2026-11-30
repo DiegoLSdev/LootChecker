@@ -2,7 +2,7 @@
 
 All LootChecker versions. The text of each version is used as the GitHub Release notes.
 
-## [Unreleased]
+## [1.1.0] - 2026-11-30
 
 - **English interface**, with a Spanish translation for esES/esMX clients (it used to be Spanish only). Code, comments and documentation are now in English.
 - **Countdown bar**: after a roll ends, a thin bar under the item shows the time left before it is removed. It goes from green to red, and it pauses (and turns blue) while the mouse is over the window.
