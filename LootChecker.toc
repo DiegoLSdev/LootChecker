@@ -1,7 +1,8 @@
 ## Interface: 16001
 ## Title: |cff33ff99LootChecker|r
-## Notes: Muestra en un recuadro qué ha pedido cada jugador (Necesidad / Codicia / Pasar) con su clase y rol. Menú: /lc
-## Notes-enUS: Shows in a small window what each group member rolled (Need / Greed / Pass) with their class and role. Options: /lc
+## Notes: Shows in a small window what each group member rolled (Need / Greed / Pass) with their class and role. Options: /lc
+## Notes-esES: Muestra en un recuadro qué ha pedido cada jugador (Necesidad / Codicia / Pasar) con su clase y rol. Opciones: /lc
+## Notes-esMX: Muestra en un recuadro qué ha pedido cada jugador (Necesidad / Codicia / Pasar) con su clase y rol. Opciones: /lc
 ## Author: DLS
 ## Version: 1.0.0
 ## X-Game: WoW Forever
@@ -9,6 +10,7 @@
 ## SavedVariables: LootCheckerDB
 ## IconTexture: Interface\Buttons\UI-GroupLoot-Dice-Up
 
+Locale.lua
 Core.lua
 Display.lua
 Config.lua

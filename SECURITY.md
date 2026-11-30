@@ -1,11 +1,7 @@
-# Seguridad / Security
+# Security
 
-LootChecker es un addon de interfaz que solo **lee** los mensajes de botín del chat (y el historial de botín del cliente, si existe) para saber qué ha pedido cada jugador. No usa la red, no envía mensajes de chat ni de addon a otros jugadores (el aviso opcional en el chat solo lo ves tú) y solo guarda sus opciones en `LootCheckerDB`.
+LootChecker is an interface addon that only **reads** loot chat messages (and the client's loot history, if present) to find out what each player rolled. It does not use the network, does not send chat or addon messages to other players (the optional chat warning is only visible to you), and only stores its options in `LootCheckerDB`.
 
-Descarga el addon únicamente desde la página de [Releases](../../releases) de este repositorio. Cada Release incluye un archivo `.sha256` para comprobar que el zip no ha sido modificado.
+Only download the addon from this repository's [Releases](../../releases) page. Every Release includes a `.sha256` file to check that the zip has not been modified.
 
-Si encuentras un problema de seguridad, avísalo de forma privada desde **Security → Report a vulnerability** en este repositorio en lugar de abrir un issue público.
-
----
-
-LootChecker only reads loot chat messages (and the client's loot history, if present). It does not use the network, does not send chat or addon messages to anyone, and only stores its options in `LootCheckerDB`. Report security problems privately via **Security → Report a vulnerability**.
+If you find a security problem, report it privately via **Security → Report a vulnerability** in this repository instead of opening a public issue.

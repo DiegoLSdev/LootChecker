@@ -1,5 +1,6 @@
--- LootChecker - Panel de configuración (Esc > Opciones > AddOns > LootChecker)
+-- LootChecker - Options panel (Esc > Options > AddOns > LootChecker)
 local ADDON, ns = ...
+local L  = ns.L
 local LC = ns.LC
 
 local controls = {}
@@ -97,37 +98,34 @@ function LC:CreateConfig()
     sub:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -6)
     sub:SetWidth(560)
     sub:SetJustifyH("LEFT")
-    sub:SetText("Muestra qué pide cada jugador en las tiradas de botín del grupo, con el color de su clase y su rol.")
+    sub:SetText(L.OPT_SUBTITLE)
 
     local y = -70
-    MakeCheck(panel, "Mostrar el recuadro al salir una tirada", nil, "enabled", 16, y);  y = y - 28
-    MakeCheck(panel, "Bloquear posición", "Impide arrastrar el recuadro.", "locked", 16, y);  y = y - 28
-    MakeCheck(panel, "Iconos de rol (tanque / sanador / DPS)",
-        "Solo aparecen si el jugador tiene un rol asignado en el grupo.", "showRoleIcons", 16, y);  y = y - 28
-    MakeCheck(panel, "Mostrar el número del dado", nil, "showRolls", 16, y);  y = y - 28
-    MakeCheck(panel, "Mostrar jugadores que aún no han elegido", nil, "showWaiting", 16, y);  y = y - 28
-    MakeCheck(panel, "Marcar Necesidad sospechosa",
-        "Marca en rojo a quien pide Necesidad en una pieza de armadura que no es la de su clase (p. ej. un guerrero en tela).",
-        "showWarnings", 16, y);  y = y - 28
-    MakeCheck(panel, "Avisarme también en el chat",
-        "Escribe el aviso de Necesidad sospechosa en tu ventana de chat. Solo lo ves tú.",
-        "chatWarnings", 40, y);  y = y - 44
+    MakeCheck(panel, L.OPT_ENABLED, nil, "enabled", 16, y);                       y = y - 28
+    MakeCheck(panel, L.OPT_LOCKED, L.OPT_LOCKED_TIP, "locked", 16, y);            y = y - 28
+    MakeCheck(panel, L.OPT_ROLES, L.OPT_ROLES_TIP, "showRoleIcons", 16, y);       y = y - 28
+    MakeCheck(panel, L.OPT_ROLLS, nil, "showRolls", 16, y);                       y = y - 28
+    MakeCheck(panel, L.OPT_WAITING, nil, "showWaiting", 16, y);                   y = y - 28
+    MakeCheck(panel, L.OPT_WARNINGS, L.OPT_WARNINGS_TIP, "showWarnings", 16, y);  y = y - 28
+    MakeCheck(panel, L.OPT_CHAT, L.OPT_CHAT_TIP, "chatWarnings", 40, y);          y = y - 44
 
-    MakeSlider(panel, "Escala", 0.6, 1.6, 0.05, "scale", function(v) return ("%.2f"):format(v) end, 22, y);  y = y - 50
-    MakeSlider(panel, "Ocultar tras terminar", 0, 120, 5, "autoHide",
-        function(v) return v == 0 and "nunca" or (v .. " s") end, 22, y);  y = y - 50
-    MakeSlider(panel, "Objetos a la vez", 1, 8, 1, "maxItems", function(v) return tostring(v) end, 22, y);  y = y - 44
+    MakeSlider(panel, L.OPT_SCALE, 0.6, 1.6, 0.05, "scale",
+        function(v) return ("%.2f"):format(v) end, 22, y);                          y = y - 50
+    MakeSlider(panel, L.OPT_AUTOHIDE, 0, 180, 5, "autoHide",
+        function(v) return v == 0 and L.OPT_NEVER or L.OPT_SECONDS:format(v) end, 22, y);  y = y - 50
+    MakeSlider(panel, L.OPT_MAXITEMS, 1, 8, 1, "maxItems",
+        function(v) return tostring(v) end, 22, y);                                 y = y - 44
 
-    MakeButton(panel, "Probar (simulación)", 160, 16, y, function() LC:RunTest() end)
-    MakeButton(panel, "Restablecer posición", 160, 184, y, function()
+    MakeButton(panel, L.OPT_TEST, 160, 16, y, function() LC:RunTest() end)
+    MakeButton(panel, L.OPT_RESET, 160, 184, y, function()
         LootCheckerDB.point = nil
         LC:ApplySettings()
     end)
-    MakeButton(panel, "Limpiar", 100, 352, y, function() LC:Clear() end)
+    MakeButton(panel, L.OPT_CLEAR, 100, 352, y, function() LC:Clear() end)
 
     local help = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     help:SetPoint("TOPLEFT", 16, y - 36)
-    help:SetText("Comandos: /lc  ·  /lc test  ·  /lc show  ·  /lc hide  ·  /lc clear  ·  /lc reset")
+    help:SetText(L.OPT_COMMANDS)
 
     panel:SetScript("OnShow", function()
         for _, c in ipairs(controls) do c.Refresh() end

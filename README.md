@@ -1,23 +1,24 @@
 # LootChecker
 
-Addon para **WoW Forever** (1.60.1, Interface 16001) que muestra en un pequeño recuadro qué ha pedido cada jugador del grupo en las tiradas de botín — **Necesidad**, **Codicia**, **Desencantar** o **Pasar** — con el color de su clase, su rol, el número del dado y quién gana.
+Addon for **WoW Forever** (1.60.1, Interface 16001) that shows, in a small window, what each group member rolled on every item — **Need**, **Greed**, **Disenchant** or **Pass** — with their class color, role, roll number and the winner.
 
-> *English:* LootChecker shows, in a small window, what every group member rolled on each item (Need / Greed / Disenchant / Pass), with class colors, role icons, roll numbers and the winner. It also flags suspicious Need rolls (e.g. a warrior needing on cloth). The interface is in Spanish; loot messages are read in any client language.
+The interface is in English, with a Spanish translation for esES/esMX clients. Loot messages are read in any client language.
 
-## Qué hace
+## Features
 
-- Para cada objeto en tirada, lista a todos los jugadores del grupo con lo que han elegido, ordenados: Necesidad → Codicia → Desencantar → Pasar → *esperando...*
-- Nombre en el **color de su clase** e **icono de rol** (tanque / sanador / DPS) si tiene uno asignado.
-- **Número del dado** de cada uno y una corona en el **ganador**. En la cabecera, `elegidos/total`, *Gana X* o *Todos pasan*.
-- **Necesidad sospechosa**: la fila sale en rojo con un icono de aviso cuando alguien pide Necesidad en una pieza de armadura que no es la de su clase (un guerrero en tela, un cazador en cuero…). Tiene en cuenta que guerreros y paladines llevan malla, y cazadores y chamanes cuero, hasta nivel 40. Opcionalmente te lo escribe también en el chat (solo lo ves tú; no se envía a nadie).
-- Pasa el ratón por el objeto para ver su tooltip; **Mayús + clic** para enlazarlo en el chat.
-- El recuadro aparece solo al salir una tirada y se oculta al terminar (tiempo configurable). Se puede arrastrar.
+- For every item being rolled on, lists all group members with what they picked, sorted: Need → Greed → Disenchant → Pass → *waiting...*
+- Names in **class color** with a **role icon** (tank / healer / DPS) when the player has a role assigned.
+- Each player's **roll number** and a crown on the **winner**. The header shows `picked/total`, *Won by X* or *Everyone passed*.
+- Full character names, including the **WoW Forever surname** (the roster and the loot messages are matched to the same player).
+- **Suspicious Need**: the row turns red with a warning icon when someone rolls Need on armor that is not their class's type (a warrior on cloth, a hunter on leather…). Warriors and paladins wear mail, and hunters and shamans leather, until level 40. Optionally also printed in your chat (only you see it; nothing is sent to anyone).
+- Hover an item to see its tooltip; **Shift + click** to link it in chat.
+- The window appears when a roll starts. After each roll ends, a **countdown bar** under the item shows how long until it is removed (45 s by default). The countdown **pauses while the mouse is over the window**. The window can be dragged.
 
-## Descarga e instalación
+## Download and install
 
-1. Descarga `LootChecker-vX.Y.Z.zip` desde la página de [Releases](../../releases/latest).
-2. Cierra WoW Forever.
-3. Descomprime el zip en `_forever_\Interface\AddOns\`. Debe quedar así:
+1. Download `LootChecker-vX.Y.Z.zip` from the [Releases](../../releases/latest) page.
+2. Close WoW Forever.
+3. Unzip it into `_forever_\Interface\AddOns\`. It must look like this:
 
    ```
    _forever_\Interface\AddOns\LootChecker\LootChecker.toc
@@ -25,54 +26,64 @@ Addon para **WoW Forever** (1.60.1, Interface 16001) que muestra en un pequeño 
    ...
    ```
 
-   > ⚠️ No uses el botón verde **Code → Download ZIP**: ese zip crea una carpeta `LootChecker-main` que el juego no reconoce. Usa siempre el zip de *Releases*.
+   > ⚠️ Do not use the green **Code → Download ZIP** button: that zip creates a `LootChecker-main` folder the game does not recognize. Always use the zip from *Releases*.
 
-4. Arranca el juego. En la pantalla de personajes abre **AddOns** y comprueba que LootChecker está activado.
-5. Escribe `/lc test` para ver una simulación (funciona sin grupo).
+4. Start the game. On the character screen open **AddOns** and check that LootChecker is enabled.
+5. Type `/lc test` to watch a simulation (no group needed).
 
-Si el juego marca el addon como *desactualizado*, activa **Cargar AddOns desactualizados** en la lista de AddOns.
+If the game marks the addon as *out of date*, enable **Load out of date AddOns** in the AddOns list.
 
-## Comandos
+## Commands
 
-| Comando | Descripción |
+| Command | Description |
 |---|---|
-| `/lc` | Abre las opciones |
-| `/lc test` | Simulación con dos objetos y un grupo de prueba (no hace falta estar en grupo) |
-| `/lc show` \| `hide` | Muestra u oculta el recuadro |
-| `/lc clear` | Borra las tiradas mostradas |
-| `/lc reset` | Devuelve el recuadro a su posición inicial |
-| `/lootchecker` | Igual que `/lc` |
+| `/lc` | Opens the options |
+| `/lc test` | Simulation with two items and a made-up group (no group needed) |
+| `/lc show` \| `hide` | Shows or hides the window |
+| `/lc clear` | Clears the rolls shown |
+| `/lc reset` | Moves the window back to its default position |
+| `/lootchecker` | Same as `/lc` |
 
-## Opciones
+## Options
 
-En **Esc → Opciones → AddOns → LootChecker** (o con `/lc`):
+In **Esc → Options → AddOns → LootChecker** (or with `/lc`):
 
-- *Mostrar el recuadro al salir una tirada*
-- *Bloquear posición*
-- *Iconos de rol*, *Mostrar el número del dado*, *Mostrar jugadores que aún no han elegido*
-- *Marcar Necesidad sospechosa* y *Avisarme también en el chat*
-- *Escala* (0.6–1.6), *Ocultar tras terminar* (0 = nunca, hasta 120 s), *Objetos a la vez* (1–8)
-- Botones *Probar (simulación)*, *Restablecer posición* y *Limpiar*
+- *Show the window when a roll starts*
+- *Lock position*
+- *Role icons*, *Show the roll number*, *Show players who have not picked yet*
+- *Flag suspicious Need rolls* and *Also warn me in chat*
+- *Scale* (0.6–1.6), *Hide after the roll ends* (0 = never, up to 180 s), *Items at once* (1–8)
+- *Test (simulation)*, *Reset position* and *Clear* buttons
 
-Las opciones se guardan entre sesiones (`LootCheckerDB`).
+Options are saved between sessions (`LootCheckerDB`).
 
-## Notas
+## Notes
 
-- Hecho para WoW Forever 1.60.1 (Interface 16001).
-- Los mensajes de botín se reconocen usando los textos del propio cliente, así que funciona con el juego en español, inglés u otro idioma. La interfaz del addon está en español.
-- Si cambia el `.toc`, cierra el juego del todo y vuelve a abrirlo; `/reload` no lee un `.toc` nuevo. Para cambios solo en los `.lua`, `/reload` suele bastar.
-- ¿Algo no se muestra bien? Abre un [issue](../../issues) con una captura del recuadro y del chat de botín.
+- Made for WoW Forever 1.60.1 (Interface 16001).
+- Loot messages are recognized using the client's own texts, so it works with the game in English, Spanish or any other language.
+- If the `.toc` changes, close the game completely and start it again; `/reload` does not read a new `.toc`. For changes to `.lua` files only, `/reload` is usually enough.
+- Something not showing right? Open an [issue](../../issues) with a screenshot of the window and of the loot chat.
 
-## Historial de cambios
+## Development
 
-Ver [CHANGELOG.md](CHANGELOG.md).
+Tests run outside the game with Lua 5.1 (the version WoW uses):
 
-## Publicar una versión (mantenimiento)
+```
+lua5.1 tests/run.lua
+```
 
-1. Actualiza `## Version:` en `LootChecker.toc` y añade la sección de la versión en `CHANGELOG.md`.
-2. Crea y sube un tag con el mismo número: `git tag v1.2.3 && git push origin v1.2.3`.
-3. La GitHub Action pasa los tests (`tests/run.lua`), comprueba que el tag coincide con el `.toc`, crea `LootChecker-v1.2.3.zip` (con la carpeta `LootChecker/` dentro) y lo publica como Release con las notas del `CHANGELOG.md`.
+GitHub Actions runs them on every push.
 
-## Licencia
+## Releasing a version (maintenance)
+
+1. Update `## Version:` in `LootChecker.toc` and add the version's section to `CHANGELOG.md`.
+2. Create and push a tag with the same number: `git tag v1.2.3 && git push origin v1.2.3`.
+3. The GitHub Action runs the tests (`tests/run.lua`), checks that the tag matches the `.toc`, builds `LootChecker-v1.2.3.zip` (with the `LootChecker/` folder inside) and publishes it as a Release with the notes from `CHANGELOG.md`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
 
 [MIT](LICENSE) © DLS

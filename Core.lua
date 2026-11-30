@@ -1,31 +1,36 @@
 -- LootChecker - Core
--- Recoge las tiradas de botín (Necesidad / Codicia / Pasar) de los mensajes
--- de botín del chat y, si existe, del historial de botín del cliente.
+-- Collects group loot roll choices (Need / Greed / Pass...) from the loot
+-- chat messages and, when available, from the client's loot history.
 
 local ADDON, ns = ...
+local L = ns.L
 local LC = {}
 ns.LC = LC
 _G.LootChecker = LC
 
-LC.entries = {}   -- lista ordenada de objetos en tirada
-LC.roster  = {}   -- nombre corto -> { class, role, level }
+LC.entries     = {}  -- ordered list of items being rolled on
+LC.roster      = {}  -- short name -> { class, role, level }
+LC.rosterFirst = {}  -- first name -> roster key
+LC.rosterGUID  = {}  -- GUID -> roster key
+
+local DB_VERSION = 2
 
 local defaults = {
-    enabled       = true,   -- mostrar el recuadro cuando sale una tirada
-    locked        = false,  -- bloquear la posición
+    enabled       = true,   -- show the window when a roll starts
+    locked        = false,  -- lock the window position
     scale         = 1.0,
-    autoHide      = 20,     -- segundos tras terminar la tirada (0 = nunca)
-    maxItems      = 4,      -- objetos mostrados a la vez
+    autoHide      = 45,     -- seconds after a roll ends (0 = never)
+    maxItems      = 4,      -- items shown at once
     showRoleIcons = true,
-    showRolls     = true,   -- mostrar el número del dado
-    showWaiting   = true,   -- mostrar jugadores que aún no han elegido
-    showWarnings  = true,   -- avisar de Necesidad sospechosa
-    chatWarnings  = false,  -- escribir el aviso también en tu chat (solo tú lo ves)
+    showRolls     = true,   -- show the roll number
+    showWaiting   = true,   -- show players who have not picked yet
+    showWarnings  = true,   -- flag suspicious Need rolls
+    chatWarnings  = false,  -- also print the warning in your own chat
     point         = nil,
 }
 
 ----------------------------------------------------------------------
--- Utilidades
+-- Helpers
 ----------------------------------------------------------------------
 local function IsSecret(v)
     return issecretvalue and issecretvalue(v) or false
@@ -40,10 +45,10 @@ end
 
 function LC.ShortName(name)
     if type(name) ~= "string" or IsSecret(name) then return nil end
-    name = name:gsub("|H.-|h(.-)|h", "%1")      -- quita hipervínculos de jugador
+    name = name:gsub("|H.-|h(.-)|h", "%1")      -- strip player hyperlinks
     name = name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     name = name:gsub("[%[%]]", "")
-    name = name:gsub("%-.*$", "")                 -- quita el reino
+    name = name:gsub("%-.*$", "")                 -- strip the realm
     name = strtrim and strtrim(name) or name
     if name == "" then return nil end
     return name
@@ -53,11 +58,30 @@ function LC.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99LootChecker|r: " .. tostring(msg))
 end
 
+-- Fills missing settings and upgrades values saved by older versions.
+function LC.MigrateDB(db)
+    for k, v in pairs(defaults) do
+        if db[k] == nil then db[k] = v end
+    end
+    if (db.dbVersion or 1) < 2 then
+        -- v1 default (20 s) hid the window too quickly
+        if db.autoHide == 20 then db.autoHide = 45 end
+    end
+    db.dbVersion = DB_VERSION
+    return db
+end
+
 ----------------------------------------------------------------------
--- Grupo
+-- Group roster
 ----------------------------------------------------------------------
+local function FirstWord(name)
+    return name and name:match("^(%S+)")
+end
+
 function LC:UpdateRoster()
     wipe(self.roster)
+    wipe(self.rosterFirst)
+    wipe(self.rosterGUID)
     local function add(unit)
         if not UnitExists(unit) then return end
         local name = UnitName(unit)
@@ -65,6 +89,10 @@ function LC:UpdateRoster()
         local _, class = UnitClass(unit)
         local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit) or "NONE"
         self.roster[name] = { class = class, role = role or "NONE", level = UnitLevel(unit) }
+        local first = FirstWord(name)
+        if first then self.rosterFirst[first] = name end
+        local guid = UnitGUID and UnitGUID(unit)
+        if guid and not IsSecret(guid) then self.rosterGUID[guid] = name end
     end
     add("player")
     if IsInRaid() then
@@ -74,8 +102,26 @@ function LC:UpdateRoster()
     end
 end
 
+-- WoW Forever characters have a surname: the roster gives "Kirtas" while
+-- loot messages give "Kirtas Wefent". Returns the player's roster key and,
+-- when there is one, the full name to display.
+function LC:ResolveName(raw, guid)
+    local name = LC.ShortName(raw)
+    if guid and not IsSecret(guid) and self.rosterGUID[guid] then
+        local key = self.rosterGUID[guid]
+        return key, (name and #name > #key) and name or nil
+    end
+    if not name then return nil end
+    if self.roster[name] then return name end
+    local key = self.rosterFirst[FirstWord(name)]
+    if key then
+        return key, (#name > #key) and name or nil
+    end
+    return name
+end
+
 ----------------------------------------------------------------------
--- Objetos en tirada
+-- Items being rolled on
 ----------------------------------------------------------------------
 function LC:FillItemInfo(e)
     if e.isTest or e.classID or not e.link then return end
@@ -113,7 +159,7 @@ function LC:NewEntry(link, texture, quality, rollID)
     return e
 end
 
-function LC:GetPlayer(e, pname, class)
+function LC:GetPlayer(e, pname, class, display)
     local p = e.players[pname]
     if not p then
         local info = self.roster[pname]
@@ -123,10 +169,11 @@ function LC:GetPlayer(e, pname, class)
     elseif class and not p.class then
         p.class = class
     end
+    if display then p.display = display end
     return p
 end
 
--- Busca el objeto activo más antiguo con ese ID que cumpla la condición
+-- Oldest active entry for this item that matches the condition
 function LC:FindEntry(itemID, pred)
     if not itemID then return nil end
     for _, e in ipairs(self.entries) do
@@ -149,26 +196,39 @@ function LC:FindByHistKey(key)
     end
 end
 
+-- When a roll ends its countdown starts. The window runs the countdown and
+-- pauses it while the mouse is over it.
 function LC:Finish(e)
     if e.finished then return end
     e.finished   = true
     e.finishedAt = GetTime()
-    local delay = LootCheckerDB.autoHide or 0
-    if delay > 0 then
-        C_Timer.After(delay + 0.1, function() LC:Cleanup() end)
-    end
+    e.remaining  = LootCheckerDB.autoHide or 0
 end
 
-function LC:Cleanup()
-    local now, delay = GetTime(), LootCheckerDB.autoHide or 0
+-- Advances the countdowns. Returns true if an entry was removed.
+function LC:Tick(elapsed, paused)
+    local delay   = LootCheckerDB.autoHide or 0
+    local now     = GetTime()
+    local removed = false
     for i = #self.entries, 1, -1 do
         local e = self.entries[i]
-        local expired = (e.finished and delay > 0 and now - e.finishedAt >= delay)
-                     or (not e.finished and now - e.created > 300)
-        if expired then table.remove(self.entries, i) end
+        if e.finished then
+            if delay > 0 then
+                if not paused then e.remaining = (e.remaining or delay) - elapsed end
+                if e.remaining <= 0 then table.remove(self.entries, i); removed = true end
+            end
+        elseif now - e.created > 300 then
+            table.remove(self.entries, i); removed = true
+        end
     end
-    if #self.entries == 0 then self:HideFrame() end
-    self:Refresh()
+    return removed
+end
+
+-- Drops finished entries (when the window is closed with the X button)
+function LC:DropFinished()
+    for i = #self.entries, 1, -1 do
+        if self.entries[i].finished then table.remove(self.entries, i) end
+    end
 end
 
 function LC:Clear()
@@ -177,14 +237,13 @@ function LC:Clear()
 end
 
 ----------------------------------------------------------------------
--- Avisos de Necesidad sospechosa
+-- Suspicious Need warnings
 ----------------------------------------------------------------------
--- 1 Tela, 2 Cuero, 3 Malla, 4 Placas
+-- 1 Cloth, 2 Leather, 3 Mail, 4 Plate
 local ARMOR_BY_CLASS = {
     WARRIOR = 4, PALADIN = 4, HUNTER = 3, SHAMAN = 3,
     ROGUE = 2, DRUID = 2, MAGE = 1, PRIEST = 1, WARLOCK = 1,
 }
-local ARMOR_NAMES = { "Tela", "Cuero", "Malla", "Placas" }
 local BODY_SLOTS = {
     INVTYPE_HEAD = true, INVTYPE_SHOULDER = true, INVTYPE_CHEST = true, INVTYPE_ROBE = true,
     INVTYPE_WRIST = true, INVTYPE_HAND = true, INVTYPE_WAIST = true, INVTYPE_LEGS = true,
@@ -196,10 +255,10 @@ function LC:GetWarning(e, p)
     if e.classID == 4 and BODY_SLOTS[e.equipLoc] and e.subclassID and e.subclassID >= 1 and e.subclassID <= 4 then
         local best = ARMOR_BY_CLASS[p.class]
         if not best then return nil end
-        -- Guerreros/paladines llevan malla y cazadores/chamanes cuero hasta nivel 40
+        -- Warriors/paladins wear mail and hunters/shamans leather until level 40
         if best >= 3 and p.level and p.level > 0 and p.level < 40 then best = best - 1 end
         if e.subclassID < best then
-            return ("Necesidad en %s: su clase usa %s"):format(ARMOR_NAMES[e.subclassID], ARMOR_NAMES[best])
+            return L.WARN_ARMOR:format(L["ARMOR_" .. e.subclassID], L["ARMOR_" .. best])
         end
     end
     return nil
@@ -211,14 +270,14 @@ function LC:CheckWarning(e, p)
     if w then
         p.warned = true
         if LootCheckerDB.showWarnings and LootCheckerDB.chatWarnings then
-            LC.Print(("|cffff5555%s|r %s — %s"):format(p.name, w, e.link or e.name))
+            LC.Print(("|cffff5555%s|r %s — %s"):format(p.display or p.name, w, e.link or e.name))
         end
     end
 end
 
 ----------------------------------------------------------------------
--- Lectura de los mensajes de botín del chat (usa los textos del cliente,
--- así funciona en español o en cualquier idioma)
+-- Loot chat parsing. Patterns are built from the client's own strings,
+-- so it works in any game language.
 ----------------------------------------------------------------------
 local function BuildPattern(fmt)
     local order, n = {}, 0
@@ -234,8 +293,12 @@ local function BuildPattern(fmt)
     return "^" .. s .. "$", order
 end
 
--- Orden importante: los textos más específicos primero
+-- Order matters: fixed texts first, then the more specific patterns.
+-- "Everyone passed on: %s" must come before "%s passed on: %s", or it
+-- would be read as a player called "Everyone" passing.
 local MESSAGE_DEFS = {
+    { "LOOT_ROLL_ALL_PASSED",             "allpassed", nil,       item = 1 },
+    { "LOOT_ROLL_YOU_WON",                "won",    nil,          self = true, item = 1 },
     { "LOOT_ROLL_PASSED_SELF_AUTO",       "choice", "pass",       self = true, item = 1 },
     { "LOOT_ROLL_PASSED_AUTO",            "choice", "pass",       player = 1, item = 2 },
     { "LOOT_ROLL_PASSED_AUTO_FEMALE",     "choice", "pass",       player = 1, item = 2 },
@@ -254,9 +317,7 @@ local MESSAGE_DEFS = {
     { "LOOT_ROLL_ROLLED_GREED",           "roll",   "greed",      roll = 1, item = 2, player = 3 },
     { "LOOT_ROLL_ROLLED_DE",              "roll",   "disenchant", roll = 1, item = 2, player = 3 },
     { "LOOT_ROLL_ROLLED_TRANSMOG",        "roll",   "transmog",   roll = 1, item = 2, player = 3 },
-    { "LOOT_ROLL_YOU_WON",                "won",    nil,          self = true, item = 1 },
     { "LOOT_ROLL_WON",                    "won",    nil,          player = 1, item = 2 },
-    { "LOOT_ROLL_ALL_PASSED",             "allpassed", nil,       item = 1 },
 }
 
 function LC:BuildPatterns()
@@ -290,13 +351,19 @@ function LC:HandleParsed(d, args)
     local link   = args[d.item]
     local itemID = LC.ItemIDFromLink(link)
     if not itemID then return end
-    local pname = d.self and UnitName("player") or LC.ShortName(args[d.player])
 
     if d.kind == "allpassed" then
         local e = self:FindEntry(itemID)
         if e then e.allPassed = true; self:Finish(e) end
         self:Refresh()
         return
+    end
+
+    local pname, display
+    if d.self then
+        pname = UnitName("player")
+    else
+        pname, display = self:ResolveName(args[d.player])
     end
     if not pname then return end
 
@@ -315,7 +382,7 @@ function LC:HandleParsed(d, args)
         self:ShowFrame()
     end
 
-    local p = self:GetPlayer(e, pname)
+    local p = self:GetPlayer(e, pname, nil, display)
     if d.kind == "choice" then
         p.choice = d.choice
         self:CheckWarning(e, p)
@@ -331,8 +398,10 @@ function LC:HandleParsed(d, args)
 end
 
 ----------------------------------------------------------------------
--- Historial de botín del cliente moderno (si existe en Forever)
+-- Modern client loot history (used if WoW Forever provides it)
 ----------------------------------------------------------------------
+-- Enum.EncounterLootDropRollState: 0 NeedMainSpec, 1 NeedOffSpec,
+-- 2 Transmog, 3 Greed, 4 NoRoll (still picking), 5 Pass
 local STATE_MAP = { [0] = "need", [1] = "need", [2] = "transmog", [3] = "greed", [5] = "pass" }
 
 function LC:OnHistoryDrop(encounterID, lootListID)
@@ -356,9 +425,9 @@ function LC:OnHistoryDrop(encounterID, lootListID)
 
     pcall(function()
         for _, r in ipairs(info.rollInfos or {}) do
-            local pname = LC.ShortName(r.playerName)
+            local pname, display = self:ResolveName(r.playerName, r.playerGUID)
             if pname then
-                local p = self:GetPlayer(e, pname, r.playerClass)
+                local p = self:GetPlayer(e, pname, r.playerClass, display)
                 local c = STATE_MAP[r.state]
                 if c then
                     p.choice  = c
@@ -375,7 +444,7 @@ function LC:OnHistoryDrop(encounterID, lootListID)
 end
 
 ----------------------------------------------------------------------
--- Eventos
+-- Events
 ----------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 local function SafeRegister(event) pcall(ev.RegisterEvent, ev, event) end
@@ -384,10 +453,7 @@ ev:RegisterEvent("ADDON_LOADED")
 ev:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         if ... ~= ADDON then return end
-        LootCheckerDB = LootCheckerDB or {}
-        for k, v in pairs(defaults) do
-            if LootCheckerDB[k] == nil then LootCheckerDB[k] = v end
-        end
+        LootCheckerDB = LC.MigrateDB(LootCheckerDB or {})
         LC:BuildPatterns()
         LC:ApplySettings()
         LC:CreateConfig()
@@ -424,7 +490,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
 end)
 
 ----------------------------------------------------------------------
--- Comandos
+-- Slash commands
 ----------------------------------------------------------------------
 SLASH_LOOTCHECKER1 = "/lootchecker"
 SLASH_LOOTCHECKER2 = "/lc"
@@ -441,12 +507,12 @@ SlashCmdList.LOOTCHECKER = function(msg)
     elseif msg == "reset" then
         LootCheckerDB.point = nil
         LC:ApplySettings()
-        LC.Print("Posición restablecida.")
+        LC.Print(L.POSITION_RESET)
     elseif msg == "config" or msg == "" then
         LC:OpenConfig()
     else
-        LC.Print("/lc  - configuración")
-        LC.Print("/lc test  - simulación (funciona sin grupo)")
-        LC.Print("/lc show | hide | clear | reset")
+        LC.Print(L.HELP_CONFIG)
+        LC.Print(L.HELP_TEST)
+        LC.Print(L.HELP_OTHER)
     end
 end

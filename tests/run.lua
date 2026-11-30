@@ -54,6 +54,7 @@ UnitName = function(u) return units[u] and units[u].name end
 UnitClass = function(u) return units[u] and units[u].class, units[u] and units[u].class end
 UnitLevel = function(u) return units[u] and units[u].level end
 UnitGroupRolesAssigned = function(u) return units[u] and units[u].role or "NONE" end
+UnitGUID = function(u) return units[u] and ("Player-1-" .. units[u].name) end
 
 -- Items: id -> name, quality, equipLoc, classID, subclassID
 local items = {
@@ -61,6 +62,7 @@ local items = {
     [2345] = { "Leather Helm",   3, "INVTYPE_HEAD", 4, 2 },
     [3456] = { "Sword",          3, "INVTYPE_WEAPON", 2, 7 },
     [4567] = { "Cloth Cloak",    2, "INVTYPE_CLOAK", 4, 1 },
+    [5678] = { "Plate Legs",     3, "INVTYPE_LEGS", 4, 4 },
 }
 GetItemInfo = function(link)
     local id = tonumber(tostring(link):match("item:(%d+)"))
@@ -88,12 +90,13 @@ LOOT_ROLL_ROLLED_GREED    = "Greed Roll - %d for %s by %s"
 LOOT_ROLL_ROLLED_DE       = "%3$s: Disenchant %1$d for %2$s"
 LOOT_ROLL_WON             = "%s won: %s"
 LOOT_ROLL_YOU_WON         = "You won: %s"
+LOOT_ROLL_ALL_PASSED      = "Everyone passed on: %s"
 
 ----------------------------------------------------------------------
 -- Load the addon files in .toc order
 ----------------------------------------------------------------------
 local ns = {}
-for _, file in ipairs({ "Core.lua", "Display.lua", "Config.lua", "Test.lua" }) do
+for _, file in ipairs({ "Locale.lua", "Core.lua", "Display.lua", "Config.lua", "Test.lua" }) do
     assert(loadfile(file))("LootChecker", ns)
 end
 local LC = ns.LC
@@ -122,7 +125,26 @@ local function Last() return LC.entries[#LC.entries] end
 ----------------------------------------------------------------------
 Check("defaults: enabled", LootCheckerDB.enabled, true)
 Check("defaults: maxItems", LootCheckerDB.maxItems, 4)
-Check("defaults: autoHide", LootCheckerDB.autoHide, 20)
+Check("defaults: autoHide", LootCheckerDB.autoHide, 45)
+Check("defaults: dbVersion", LootCheckerDB.dbVersion, 2)
+Check("migration: old 20 s default becomes 45", LC.MigrateDB({ autoHide = 20 }).autoHide, 45)
+Check("migration: a custom value is kept", LC.MigrateDB({ autoHide = 30 }).autoHide, 30)
+Check("migration: a new 20 s value is kept", LC.MigrateDB({ autoHide = 20, dbVersion = 2 }).autoHide, 20)
+
+----------------------------------------------------------------------
+-- Localization
+----------------------------------------------------------------------
+Check("English by default", ns.L.WAITING, "waiting...")
+Check("Spanish on esES", ns.BuildLocale("esES").WAITING, "esperando...")
+Check("Spanish on esMX", ns.BuildLocale("esMX").EVERYONE_PASSED, "Todos pasan")
+Check("other locales fall back to English", ns.BuildLocale("deDE").WAITING, "waiting...")
+local missing = {}
+for k in pairs(ns.BuildLocale("enUS")) do
+    if ns.BuildLocale("esES")[k] == ns.L[k] and k ~= "HELP_OTHER" and k ~= "OPT_SECONDS" and k ~= "OPT_COMMANDS" then
+        missing[#missing + 1] = k
+    end
+end
+Check("every text has a Spanish translation", table.concat(missing, ","), "")
 
 ----------------------------------------------------------------------
 -- Names
@@ -144,7 +166,7 @@ Check("entry has the item info", robe.equipLoc, "INVTYPE_ROBE")
 Check("roster is copied into the entry", robe.players.Saetaveloz and robe.players.Saetaveloz.class, "HUNTER")
 Check("need is recorded", robe.players.Rocaescudo.choice, "need")
 Check("warrior needing cloth is suspicious", LC:GetWarning(robe, robe.players.Rocaescudo),
-    "Necesidad en Tela: su clase usa Placas")
+    "Need on Cloth: their class wears Plate")
 
 Msg(LOOT_ROLL_NEED:format("Lucerna", ROBE))
 Check("same item goes to the same entry", #LC.entries, 1)
@@ -180,10 +202,10 @@ local helm = Last()
 Check("hunter level 30 needing leather is fine", LC:GetWarning(helm, helm.players.Saetaveloz), nil)
 Check("hunter level 60 needing leather is suspicious",
     LC:GetWarning(helm, { name = "X", class = "HUNTER", level = 60, choice = "need" }),
-    "Necesidad en Cuero: su clase usa Malla")
+    "Need on Leather: their class wears Mail")
 Check("warrior level 30 needing cloth: uses mail",
     LC:GetWarning(robe, { name = "X", class = "WARRIOR", level = 30, choice = "need" }),
-    "Necesidad en Tela: su clase usa Malla")
+    "Need on Cloth: their class wears Mail")
 
 Msg(LOOT_ROLL_PASSED_AUTO:format("Rocaescudo", HELM))
 Check("automatic pass is recorded", helm.players.Rocaescudo.choice, "pass")
@@ -232,6 +254,68 @@ Check("chat warning not repeated", #printed, n + 1)
 LootCheckerDB.chatWarnings = false
 
 ----------------------------------------------------------------------
+-- Everyone passes
+----------------------------------------------------------------------
+LC:Clear()
+local HELM2 = Link(2345)
+Msg(LOOT_ROLL_PASSED:format("Rocaescudo", HELM2))
+Msg(LOOT_ROLL_PASSED_SELF:format(HELM2))
+local allPass = Last()
+Msg(LOOT_ROLL_ALL_PASSED:format(HELM2))
+Check("everyone passed: no fake player called Everyone", allPass.players.Everyone, nil)
+Check("everyone passed: entry is marked", allPass.allPassed, true)
+Check("everyone passed: entry is finished", allPass.finished, true)
+Check("everyone passed: no extra entry", #LC.entries, 1)
+
+----------------------------------------------------------------------
+-- WoW Forever surnames: "Lucerna" in the roster, "Lucerna Albaclara" in chat
+----------------------------------------------------------------------
+LC:Clear()
+local PANTS = Link(5678)
+Msg(LOOT_ROLL_NEED:format("Lucerna Albaclara", PANTS))
+local pants = Last()
+local count = 0
+for _ in pairs(pants.players) do count = count + 1 end
+Check("surname: no duplicate player", count, 4)
+Check("surname: choice goes to the roster player", pants.players.Lucerna.choice, "need")
+Check("surname: full name is displayed", pants.players.Lucerna.display, "Lucerna Albaclara")
+Check("surname: keeps the roster role", pants.players.Lucerna.role, "HEALER")
+Msg(LOOT_ROLL_ROLLED_NEED:format(77, PANTS, "Lucerna Albaclara"))
+Check("surname: roll goes to the same player", pants.players.Lucerna.roll, 77)
+Check("surname: resolved by GUID", LC:ResolveName("Whoever Else", "Player-1-Rocaescudo"), "Rocaescudo")
+Check("surname: unknown player is kept as is", LC:ResolveName("Stranger Danger"), "Stranger Danger")
+
+----------------------------------------------------------------------
+-- Countdown after a roll ends (paused while the mouse is over the window)
+----------------------------------------------------------------------
+LC:Clear()
+Msg(LOOT_ROLL_NEED:format("Lucerna", ROBE))
+Msg(LOOT_ROLL_WON:format("Lucerna", ROBE))
+local done = Last()
+Check("countdown starts at autoHide", done.remaining, 45)
+LC:Tick(10, false)
+Check("countdown runs", done.remaining, 35)
+LC:Tick(10, true)
+Check("countdown pauses with the mouse over", done.remaining, 35)
+Check("entry not removed yet", LC:Tick(30, false), false)
+Check("entry removed when time is up", LC:Tick(6, false), true)
+Check("list is empty after the countdown", #LC.entries, 0)
+
+LootCheckerDB.autoHide = 0
+Msg(LOOT_ROLL_NEED:format("Lucerna", ROBE))
+Msg(LOOT_ROLL_WON:format("Lucerna", ROBE))
+LC:Tick(1000, false)
+Check("autoHide 0 keeps the entry", #LC.entries, 1)
+LootCheckerDB.autoHide = 45
+
+Msg(LOOT_ROLL_NEED:format("Lucerna", HELM))
+LC:DropFinished()
+Check("closing the window drops finished entries only", #LC.entries, 1)
+clock = clock + 301
+Check("stale unfinished entries are removed", LC:Tick(0, false), true)
+clock = clock - 301
+
+----------------------------------------------------------------------
 -- Simulation (/lc test) and slash commands
 ----------------------------------------------------------------------
 LC:Clear()
@@ -239,10 +323,11 @@ SlashCmdList.LOOTCHECKER("test")
 FlushTimers()
 Check("simulation creates two items", #LC.entries, 2)
 local tRobe, tHelm = LC.entries[1], LC.entries[2]
-Check("simulation: robe winner", tRobe.winner, "Rocaescudo")
-Check("simulation: helm winner", tHelm.winner, "Saetaveloz")
-Check("simulation: warrior warning", LC:GetWarning(tRobe, tRobe.players.Rocaescudo) ~= nil, true)
-Check("simulation: hunter warning", LC:GetWarning(tHelm, tHelm.players.Saetaveloz) ~= nil, true)
+Check("simulation: robe winner", tRobe.winner, "Brakka")
+Check("simulation: helm winner", tHelm.winner, "Sylvane")
+Check("simulation: warrior warning", LC:GetWarning(tRobe, tRobe.players.Brakka) ~= nil, true)
+Check("simulation: hunter warning", LC:GetWarning(tHelm, tHelm.players.Sylvane) ~= nil, true)
+Check("simulation: names with surname", tRobe.players.Brakka.display, "Brakka Ironhide")
 
 n = #printed
 SlashCmdList.LOOTCHECKER("help")

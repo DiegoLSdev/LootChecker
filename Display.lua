@@ -1,19 +1,21 @@
--- LootChecker - Recuadro
+-- LootChecker - Roll window
 local ADDON, ns = ...
+local L  = ns.L
 local LC = ns.LC
 
-local WIDTH    = 290
+local WIDTH    = 320
 local HEADER_H = 26
 local ROW_H    = 16
 
+-- Roll words come from the game client, so they match its language
 local CHOICES = {
-    need       = { label = NEED or "Necesidad",            color = { 0.25, 1.00, 0.25 }, tex = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",  order = 1 },
-    greed      = { label = GREED or "Codicia",             color = { 1.00, 0.82, 0.00 }, tex = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",  order = 2 },
-    disenchant = { label = ROLL_DISENCHANT or "Desencantar", color = { 0.70, 0.45, 1.00 }, tex = "Interface\\Buttons\\UI-GroupLoot-DE-Up",    order = 3 },
-    transmog   = { label = TRANSMOGRIFY or "Transfiguración", color = { 1.00, 0.50, 1.00 }, tex = "Interface\\Buttons\\UI-GroupLoot-Coin-Up", order = 4 },
-    pass       = { label = PASS or "Pasar",                color = { 0.60, 0.60, 0.60 }, tex = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",  order = 5 },
+    need       = { label = NEED or "Need",                color = { 0.25, 1.00, 0.25 }, tex = "Interface\\Buttons\\UI-GroupLoot-Dice-Up", order = 1 },
+    greed      = { label = GREED or "Greed",              color = { 1.00, 0.82, 0.00 }, tex = "Interface\\Buttons\\UI-GroupLoot-Coin-Up", order = 2 },
+    disenchant = { label = ROLL_DISENCHANT or "Disenchant", color = { 0.70, 0.45, 1.00 }, tex = "Interface\\Buttons\\UI-GroupLoot-DE-Up",   order = 3 },
+    transmog   = { label = TRANSMOGRIFY or "Transmog",    color = { 1.00, 0.50, 1.00 }, tex = "Interface\\Buttons\\UI-GroupLoot-Coin-Up", order = 4 },
+    pass       = { label = PASS or "Pass",                color = { 0.60, 0.60, 0.60 }, tex = "Interface\\Buttons\\UI-GroupLoot-Pass-Up", order = 5 },
 }
-local WAITING = { label = "esperando...", color = { 0.45, 0.45, 0.45 }, order = 6 }
+local WAITING = { label = L.WAITING, color = { 0.45, 0.45, 0.45 }, order = 6 }
 
 local ROLE_ATLAS = { TANK = "roleicon-tiny-tank", HEALER = "roleicon-tiny-healer", DAMAGER = "roleicon-tiny-dps" }
 
@@ -44,7 +46,7 @@ local function SetRoleIcon(tex, role)
 end
 
 ----------------------------------------------------------------------
--- Marco principal
+-- Main frame
 ----------------------------------------------------------------------
 local frame = CreateFrame("Frame", "LootCheckerFrame", UIParent, "BackdropTemplate")
 frame:SetSize(WIDTH, 60)
@@ -79,14 +81,17 @@ title:SetText("|cff33ff99Loot|rChecker")
 local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 close:SetSize(22, 22)
 close:SetPoint("TOPRIGHT", 0, 0)
-close:SetScript("OnClick", function() LC:HideFrame() end)
+close:SetScript("OnClick", function()
+    LC:DropFinished()
+    LC:HideFrame()
+end)
 
 local empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 empty:SetPoint("TOPLEFT", 12, -26)
-empty:SetText("Sin tiradas activas. Prueba /lc test")
+empty:SetText(L.NO_ROLLS)
 
 ----------------------------------------------------------------------
--- Cabeceras (objeto) y filas (jugador)
+-- Headers (one per item) and rows (one per player)
 ----------------------------------------------------------------------
 local headers, rows = {}, {}
 
@@ -106,6 +111,18 @@ local function GetHeader(i)
     h.icon:SetPoint("LEFT", 2, 0)
     h.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
+    -- Time left before the item is removed from the window
+    h.timer = CreateFrame("StatusBar", nil, h)
+    h.timer:SetHeight(3)
+    h.timer:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", 0, 0)
+    h.timer:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0)
+    h.timer:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    h.timer:SetMinMaxValues(0, 1)
+    h.timer.bg = h.timer:CreateTexture(nil, "BACKGROUND")
+    h.timer.bg:SetAllPoints()
+    h.timer.bg:SetColorTexture(0, 0, 0, 0.5)
+    h.timer:Hide()
+
     h.status = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     h.status:SetPoint("RIGHT", -4, 0)
     h.status:SetJustifyH("RIGHT")
@@ -124,7 +141,7 @@ local function GetHeader(i)
             GameTooltip:SetHyperlink(e.link)
         else
             GameTooltip:AddLine(e.name, QualityColor(e.quality))
-            GameTooltip:AddLine("Objeto de simulación", 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(L.TEST_ITEM, 0.7, 0.7, 0.7)
         end
         GameTooltip:Show()
     end)
@@ -156,16 +173,16 @@ local function GetRow(i)
 
     r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r.name:SetPoint("LEFT", 18, 0)
-    r.name:SetWidth(100)
+    r.name:SetWidth(130)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
 
     r.choiceIcon = r:CreateTexture(nil, "ARTWORK")
     r.choiceIcon:SetSize(14, 14)
-    r.choiceIcon:SetPoint("LEFT", 122, 0)
+    r.choiceIcon:SetPoint("LEFT", 152, 0)
 
     r.choice = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    r.choice:SetPoint("LEFT", 140, 0)
+    r.choice:SetPoint("LEFT", 170, 0)
     r.choice:SetJustifyH("LEFT")
 
     r.winner = r:CreateTexture(nil, "OVERLAY")
@@ -185,7 +202,7 @@ local function GetRow(i)
     r:SetScript("OnEnter", function(self)
         if not self.warning then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("Necesidad sospechosa", 1, 0.3, 0.3)
+        GameTooltip:AddLine(L.SUSPICIOUS_NEED, 1, 0.3, 0.3)
         GameTooltip:AddLine(self.warning, 1, 1, 1, true)
         GameTooltip:Show()
     end)
@@ -209,7 +226,7 @@ local function SortedPlayers(e)
 end
 
 ----------------------------------------------------------------------
--- Dibujado
+-- Drawing
 ----------------------------------------------------------------------
 function LC:Refresh()
     local db = LootCheckerDB
@@ -235,11 +252,12 @@ function LC:Refresh()
             if p.choice then chosen = chosen + 1 end
         end
         if e.allPassed then
-            h.status:SetText("|cff999999Todos pasan|r")
+            h.status:SetText("|cff999999" .. L.EVERYONE_PASSED .. "|r")
         elseif e.winner then
+            -- Only the first name, so it fits in the header
             local p = e.players[e.winner]
             local r, g, b = ClassColor(p and p.class)
-            h.status:SetText(("Gana |cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, e.winner))
+            h.status:SetText(("%s |cff%02x%02x%02x%s|r"):format(L.WINS, r * 255, g * 255, b * 255, e.winner))
         else
             h.status:SetText(("%d/%d"):format(chosen, total))
         end
@@ -255,19 +273,16 @@ function LC:Refresh()
 
                 if db.showRoleIcons then
                     SetRoleIcon(r.role, p.role)
-                    if not r.role:IsShown() then
-                        r.role:SetTexture(nil)
-                    end
                 else
                     r.role:Hide()
                 end
 
-                r.name:SetText(p.name)
+                r.name:SetText(p.display or p.name)
                 r.name:SetTextColor(ClassColor(p.class))
 
                 local c = CHOICES[p.choice] or WAITING
                 local label = c.label
-                if p.offspec then label = label .. " (2ª)" end
+                if p.offspec then label = label .. L.OFFSPEC end
                 r.choice:SetText(label)
                 r.choice:SetTextColor(unpack(c.color))
                 if c.tex then
@@ -302,6 +317,37 @@ function LC:Refresh()
         frame:Hide()
     end
 end
+
+----------------------------------------------------------------------
+-- Countdown: paused while the mouse is over the window
+----------------------------------------------------------------------
+local function UpdateTimerBars(paused)
+    local delay = LootCheckerDB.autoHide or 0
+    for _, h in ipairs(headers) do
+        local e = h.entry
+        if h:IsShown() and e and e.finished and delay > 0 then
+            local frac = math.max(0, math.min(1, (e.remaining or delay) / delay))
+            h.timer:SetValue(frac)
+            if paused then
+                h.timer:SetStatusBarColor(0.35, 0.7, 1.0)                    -- blue: paused
+            else
+                h.timer:SetStatusBarColor(1 - frac, 0.35 + 0.55 * frac, 0.15) -- green -> red
+            end
+            h.timer:Show()
+        else
+            h.timer:Hide()
+        end
+    end
+end
+
+frame:SetScript("OnUpdate", function(self, elapsed)
+    local paused = self:IsMouseOver()
+    if LC:Tick(elapsed, paused) then
+        if #LC.entries == 0 then LC:HideFrame() end
+        LC:Refresh()
+    end
+    UpdateTimerBars(paused)
+end)
 
 function LC:ShowFrame(manual)
     if not manual and not LootCheckerDB.enabled then return end
