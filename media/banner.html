@@ -1,0 +1,188 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LootChecker banner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 600px; }
+  body {
+    font-family: "DejaVu Sans", sans-serif;
+    color: #fff;
+    background: radial-gradient(ellipse at 50% 0%, #2a3040 0%, #1a1e29 55%, #14171f 100%);
+    position: relative; overflow: hidden;
+  }
+  h1 { text-align: center; font-size: 58px; font-weight: 700; letter-spacing: -0.5px; padding-top: 28px; line-height: 1; }
+  h1 .g { color: #f5c518; }
+  .sub { text-align: center; color: #c3c8d2; font-size: 20px; margin-top: 12px; }
+
+  .col-label { position: absolute; top: 152px; font-size: 13px; font-weight: 700; letter-spacing: 3px; text-align: center; }
+  .l1 { left: 70px; width: 520px; color: #8d93a0; }
+  .l2 { left: 700px; width: 510px; color: #f5c518; }
+
+  /* ---------- default chat ---------- */
+  .chat {
+    position: absolute; left: 70px; top: 180px; width: 520px; height: 346px;
+    background: rgba(8, 10, 16, 0.62); border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 10px 14px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    font-size: 13.2px; line-height: 19.5px;
+    text-shadow: 1px 1px 0 #000;
+  }
+  .chat::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 60px;
+    background: linear-gradient(#0d1017, rgba(13,16,23,0));
+  }
+  .chat p { color: #2fd02f; white-space: nowrap; }
+  .chat .ep { color: #b04dff; }
+  .chat .ra { color: #2f8bff; }
+  .chat .tabs { position: absolute; left: 10px; top: -1px; display: none; }
+
+  /* ---------- LootChecker window ---------- */
+  .win {
+    position: absolute; left: 732px; top: 180px; width: 446px;
+    background: rgba(10, 10, 14, 0.92);
+    border: 2px solid #8b8b8f; border-radius: 7px;
+    box-shadow: 0 0 0 1px #2b2b30, inset 0 0 0 1px #3a3a40, 0 18px 40px rgba(0,0,0,0.5);
+    padding: 8px 10px 10px;
+    font-size: 14px; text-shadow: 1px 1px 0 #000;
+  }
+  .wtitle { display: flex; align-items: center; justify-content: space-between; height: 22px; margin-bottom: 6px; }
+  .wtitle .t { font-size: 14.5px; color: #fff; }
+  .wtitle .t b { color: #33ff99; font-weight: 400; }
+  .close { width: 21px; height: 21px; border-radius: 4px; background: linear-gradient(#a8241a, #6c1209);
+           border: 1px solid #d4a64a; color: #ffd76a; font-size: 13px; font-weight: 700; display: grid; place-items: center; text-shadow: none; }
+
+  .item { margin-top: 4px; }
+  .head { display: flex; align-items: center; gap: 9px; padding: 3px 4px; background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); border-radius: 2px; }
+  .ico { width: 30px; height: 30px; border: 1px solid #555; border-radius: 3px; flex: none; }
+  .head .nm { font-size: 15.5px; flex: 1; }
+  .head .st { font-size: 12.5px; color: #fff; padding-right: 4px; }
+  .epic { color: #b04dff; } .rare { color: #2f8bff; }
+
+  .row { display: grid; grid-template-columns: 18px 150px 18px 1fr 18px 30px 16px; align-items: center; column-gap: 4px;
+         height: 21px; padding: 0 4px; font-size: 13.2px; }
+  .row.bad { background: linear-gradient(90deg, rgba(200,30,30,0.42), rgba(200,30,30,0.12)); }
+  .row .roll { text-align: right; color: #fff; }
+  .need { color: #40ff40; } .greed { color: #ffd100; } .pass { color: #999; } .wait { color: #8a8a8a; font-style: italic; }
+
+  .timer { height: 4px; margin: 3px 4px 2px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+  .timer i { display: block; height: 100%; width: 64%; background: linear-gradient(90deg, #42d33b, #b8d32a); }
+
+  .cls-war { color: #c79c6e; } .cls-pri { color: #ffffff; } .cls-mag { color: #69ccf0; }
+  .cls-hun { color: #abd473; } .cls-dru { color: #ff7d0a; }
+
+  .arrow { position: absolute; left: 614px; top: 336px; }
+
+  .foot { position: absolute; top: 562px; font-size: 13.5px; color: #8d93a0; }
+  .foot.left { left: 78px; }
+  .legend { right: 72px; display: flex; gap: 26px; color: #b9bec9; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+  svg { display: block; }
+</style></head>
+<body>
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="dice" viewBox="0 0 16 16">
+        <rect x="1.5" y="3" width="10" height="10" rx="2" fill="#f2f2f2" stroke="#666" stroke-width=".8" transform="rotate(-12 6.5 8)"/>
+        <rect x="5" y="2" width="9.5" height="9.5" rx="2" fill="#fff" stroke="#777" stroke-width=".8" transform="rotate(10 9.7 6.7)"/>
+        <circle cx="7.6" cy="4.6" r="1" fill="#222"/><circle cx="11.6" cy="8.8" r="1" fill="#222"/><circle cx="9.6" cy="6.7" r="1" fill="#222"/>
+        <circle cx="4.3" cy="11.2" r=".9" fill="#c00"/>
+      </symbol>
+      <symbol id="coin" viewBox="0 0 16 16">
+        <ellipse cx="8" cy="9.5" rx="6.5" ry="4.6" fill="#a86a00"/>
+        <ellipse cx="8" cy="8" rx="6.5" ry="4.6" fill="#ffc21a" stroke="#b77900" stroke-width=".8"/>
+        <ellipse cx="8" cy="8" rx="3.8" ry="2.5" fill="none" stroke="#c98a00" stroke-width=".8"/>
+      </symbol>
+      <symbol id="pass" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="6" fill="none" stroke="#e02a1d" stroke-width="2.4"/>
+        <line x1="3.9" y1="12.1" x2="12.1" y2="3.9" stroke="#e02a1d" stroke-width="2.4"/>
+      </symbol>
+      <symbol id="tank" viewBox="0 0 16 16">
+        <path d="M8 1.5 L13.5 3.5 V8 C13.5 11 11 13.4 8 14.6 C5 13.4 2.5 11 2.5 8 V3.5 Z" fill="#4a6b8f" stroke="#d8dde3" stroke-width="1.1"/>
+        <path d="M8 3.5 V12.6" stroke="#d8dde3" stroke-width=".9"/>
+      </symbol>
+      <symbol id="heal" viewBox="0 0 16 16">
+        <path d="M6 1.8 H10 V6 H14.2 V10 H10 V14.2 H6 V10 H1.8 V6 H6 Z" fill="#fff" stroke="#3a7a2a" stroke-width=".9"/>
+      </symbol>
+      <symbol id="dps" viewBox="0 0 16 16">
+        <path d="M13.8 2.2 L12.8 5.6 L6.4 12 L4 9.6 L10.4 3.2 Z" fill="#e8e8f0" stroke="#7a7f8c" stroke-width=".7"/>
+        <path d="M3 8.6 L7.4 13 M2.2 13.8 L4.6 11.4" stroke="#b5762c" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="warn" viewBox="0 0 16 16">
+        <path d="M8 1.5 L15 14 H1 Z" fill="#ffc21a" stroke="#7a4c00" stroke-width=".9" stroke-linejoin="round"/>
+        <rect x="7.1" y="5.4" width="1.8" height="4.8" rx=".6" fill="#2a1a00"/><circle cx="8" cy="12" r="1" fill="#2a1a00"/>
+      </symbol>
+      <symbol id="crown" viewBox="0 0 16 16">
+        <path d="M2 12 L1.5 4.5 L5.2 7.6 L8 3 L10.8 7.6 L14.5 4.5 L14 12 Z" fill="#ffd100" stroke="#7a5600" stroke-width=".9" stroke-linejoin="round"/>
+        <rect x="2" y="12" width="12" height="1.8" fill="#e0a800" stroke="#7a5600" stroke-width=".6"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <h1>Loot<span class="g">Checker</span></h1>
+  <div class="sub">See who rolled Need, Greed or Pass at a glance.</div>
+
+  <div class="col-label l1">WITHOUT</div>
+  <div class="col-label l2">WITH LOOTCHECKER</div>
+
+  <div class="chat">
+    <p>You receive loot: <span style="color:#fff">[Runecloth]</span>x3.</p>
+    <p>Sylvane Thornwood receives loot: <span style="color:#fff">[Heavy Leather]</span>x2.</p>
+    <p>Lumina Dawnbright has selected Need for: <span class="ep">[Robe of the Arcane Flame]</span></p>
+    <p>Brakka Ironhide has selected Need for: <span class="ep">[Robe of the Arcane Flame]</span></p>
+    <p>Brakka Ironhide passed on: <span class="ra">[Stalker's Helm]</span></p>
+    <p>Sylvane Thornwood has selected Greed for: <span class="ep">[Robe of the Arcane Flame]</span></p>
+    <p>Sylvane Thornwood has selected Need for: <span class="ra">[Stalker's Helm]</span></p>
+    <p>Mirelle has selected Need for: <span class="ep">[Robe of the Arcane Flame]</span></p>
+    <p>Lumina Dawnbright passed on: <span class="ra">[Stalker's Helm]</span></p>
+    <p>Seith passed on: <span class="ep">[Robe of the Arcane Flame]</span></p>
+    <p>Mirelle has selected Greed for: <span class="ra">[Stalker's Helm]</span></p>
+    <p>Need Roll - 54 for <span class="ep">[Robe of the Arcane Flame]</span> by Lumina Dawnbright</p>
+    <p>Need Roll - 87 for <span class="ep">[Robe of the Arcane Flame]</span> by Brakka Ironhide</p>
+    <p>Need Roll - 23 for <span class="ep">[Robe of the Arcane Flame]</span> by Mirelle</p>
+    <p>Brakka Ironhide won: <span class="ep">[Robe of the Arcane Flame]</span></p>
+    <p>Seith has selected Greed for: <span class="ra">[Stalker's Helm]</span></p>
+      </div>
+
+  <svg class="arrow" width="70" height="40" viewBox="0 0 70 40">
+    <path d="M6 20 H58 M44 7 L59 20 L44 33" fill="none" stroke="#f5c518" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+
+  <div class="win">
+    <div class="wtitle"><div class="t"><b>Loot</b>Checker</div><div class="close">✕</div></div>
+
+    <div class="item">
+      <div class="head">
+        <div class="ico" style="background: radial-gradient(circle at 50% 35%, #e07bff 0, #7a2bb5 40%, #2b0d45 100%); border-color:#9b4fd0"></div>
+        <div class="nm epic">Robe of the Arcane Flame</div>
+        <div class="st">Won by <span class="cls-war">Brakka</span></div>
+      </div>
+      <div class="row bad"><svg width="16" height="16"><use href="#tank"/></svg><span class="cls-war">Brakka Ironhide</span><svg width="16" height="16"><use href="#dice"/></svg><span class="need">Need</span><svg width="16" height="16"><use href="#warn"/></svg><span class="roll">87</span><svg width="14" height="14"><use href="#crown"/></svg></div>
+      <div class="row"><svg width="16" height="16"><use href="#heal"/></svg><span class="cls-pri">Lumina Dawnbright</span><svg width="16" height="16"><use href="#dice"/></svg><span class="need">Need</span><span></span><span class="roll">54</span><span></span></div>
+      <div class="row"><svg width="16" height="16"><use href="#dps"/></svg><span class="cls-mag">Mirelle</span><svg width="16" height="16"><use href="#dice"/></svg><span class="need">Need</span><span></span><span class="roll">23</span><span></span></div>
+      <div class="row"><svg width="16" height="16"><use href="#dps"/></svg><span class="cls-hun">Sylvane Thornwood</span><svg width="16" height="16"><use href="#coin"/></svg><span class="greed">Greed</span><span></span><span></span><span></span></div>
+      <div class="row"><svg width="16" height="16"><use href="#dps"/></svg><span class="cls-dru">Seith</span><svg width="16" height="16"><use href="#pass"/></svg><span class="pass">Pass</span><span></span><span></span><span></span></div>
+      <div class="timer"><i></i></div>
+    </div>
+
+    <div class="item" style="margin-top:8px">
+      <div class="head">
+        <div class="ico" style="background: radial-gradient(circle at 50% 40%, #e9d9a0 0, #8a7442 45%, #2a2214 100%); border-color:#3d7fd6"></div>
+        <div class="nm rare">Stalker's Helm</div>
+        <div class="st">4/5</div>
+      </div>
+      <div class="row bad"><svg width="16" height="16"><use href="#dps"/></svg><span class="cls-hun">Sylvane Thornwood</span><svg width="16" height="16"><use href="#dice"/></svg><span class="need">Need</span><svg width="16" height="16"><use href="#warn"/></svg><span></span><span></span></div>
+      <div class="row"><svg width="16" height="16"><use href="#dps"/></svg><span class="cls-mag">Mirelle</span><svg width="16" height="16"><use href="#coin"/></svg><span class="greed">Greed</span><span></span><span></span><span></span></div>
+      <div class="row"><svg width="16" height="16"><use href="#tank"/></svg><span class="cls-war">Brakka Ironhide</span><svg width="16" height="16"><use href="#pass"/></svg><span class="pass">Pass</span><span></span><span></span><span></span></div>
+      <div class="row"><svg width="16" height="16"><use href="#heal"/></svg><span class="cls-pri">Lumina Dawnbright</span><svg width="16" height="16"><use href="#pass"/></svg><span class="pass">Pass</span><span></span><span></span><span></span></div>
+      <div class="row"><svg width="16" height="16"><use href="#dps"/></svg><span class="cls-dru">Seith</span><span></span><span class="wait">waiting...</span><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <div class="foot left">WoW Forever 1.60.1 · English / Español · /lc</div>
+  <div class="foot legend">
+    <span><i style="background:#40ff40"></i>Need / Greed / Pass</span>
+    <span><i style="background:#e03a2e"></i>suspicious Need</span>
+    <span><i style="background:#ffd100"></i>roll + winner</span>
+  </div>
+</body></html>
