@@ -76,6 +76,17 @@ lua5.1 tests/run.lua
 
 GitHub Actions runs them on every push.
 
+## Feedback and contributing
+
+LootChecker is still young, and feedback from players helps a lot:
+
+- 🐞 **Found a bug?** Open a [bug report](../../issues/new?template=bug_report.yml) and include a screenshot of the window and of the loot chat.
+- 💡 **Have an idea?** Open a [feature request](../../issues/new?template=feature_request.yml).
+- 🌍 **Play in another language?** Help [translate it](../../issues/new?template=translation.yml), no coding needed.
+- 🔔 **Want to test new versions?** Click **Watch → Custom → Releases**.
+
+Want to write code? Read [CONTRIBUTING.md](CONTRIBUTING.md). Issues in English or Spanish are welcome.
+
 ## Releasing a version (maintenance)
 
 1. Update `## Version:` in `LootChecker.toc` and add the version's section to `CHANGELOG.md`.

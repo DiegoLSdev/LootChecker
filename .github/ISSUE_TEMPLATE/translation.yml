@@ -1,0 +1,31 @@
+name: Translation
+description: Translate LootChecker into your language, or fix an existing translation
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You don't need to know Lua: paste the translated texts here and they'll be added for you.
+        The English texts are in `Locale.lua` (the `enUS` table is the default; `esES` is the Spanish one).
+  - type: dropdown
+    id: locale
+    attributes:
+      label: Language
+      options:
+        - German (deDE)
+        - French (frFR)
+        - Portuguese (ptBR)
+        - Italian (itIT)
+        - Russian (ruRU)
+        - Korean (koKR)
+        - Chinese (zhCN / zhTW)
+        - Spanish (esES / esMX), fixes
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: texts
+    attributes:
+      label: Translated texts
+      description: "One per line: `KEY = \"translated text\"`, or a link to a gist / pull request."
+      render: lua
