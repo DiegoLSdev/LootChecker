@@ -1,5 +1,7 @@
 # LootChecker
 
+![LootChecker: see who rolled Need, Greed or Pass at a glance](media/banner@2x.png)
+
 Addon for **WoW Forever** (1.60.1, Interface 16001) that shows, in a small window, what each group member rolled on every item — **Need**, **Greed**, **Disenchant** or **Pass** — with their class color, role, roll number and the winner.
 
 The interface is in English, with a Spanish translation for esES/esMX clients. Loot messages are read in any client language.
